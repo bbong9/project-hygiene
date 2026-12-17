@@ -1,62 +1,55 @@
 # project-hygiene
 
-面向长期迭代项目的开源 **Agent Skill**，遵循通用 [Agent Skills](https://agentskills.io) 规范，保持**模型中立、平台中立、轻量可控**，适用于支持 Agent Skills 规范的主流 AI 编程工具（如 **Claude Code、Codex、Antigravity、Gemini CLI、Cursor** 等）。
+给长期迭代项目的 AI 编程助手用：改动前保护已有工作，执行中守住凭据与重试红线，交付时说清实际测过什么与未验边界。遵循 [Agent Skills](https://agentskills.io) 规范，模型与平台中立、单文件零依赖，适用 Claude Code、Codex、Antigravity、Gemini CLI、Cursor 等主流工具。
 
-专治 AI 长期开发复杂项目时最容易失控的工程问题，同时守住兼容、凭据、数据与验收底线：
-
-| 维度 | 核心可执行约束 |
-|---|---|
-| **范围与克制** | 限授权涉及的文件，每次写入（含并行/长任务/整文件覆盖）前核对目标及依赖的已有、未跟踪与读后外部/并行变化（整文件覆盖优先补丁或比对基线，冲突或归属不明暂停并保留现场），未授权禁丢非本任务改动（含 stash）或改共享/远端/正式状态（改已推历史、推送/发布/部署、共享数据库迁移；本分支提交按规则与授权）；只读审查不写入；交付前再核变更 |
-| **复用、依赖与样式** | 按结构先搜复用/扩参（允许数据规模/设备/无障碍合理差异）；标准库与现有依赖无法合理满足时综合考量复杂度、维护、安全与性能引新依赖，说明理由并同步清单与纳管锁文件（如有）；单一样式源（无适用基准的单次局部值可就地表达），不擅建 `DESIGN.md` 等规范文件 |
-| **硬编码与凭据脱敏** | 运行代码随部署/机器变化的地址、本机绝对路径与端口经配置或环境解析（夹具、示例、本地开发脚本与本地/开发安全默认值除外；运行代码鉴权/加密凭据禁设硬编码回退默认值），重复参数入配置或常量；代码、日志、夹具、文档、报错与证据禁写真实凭据与隐私数据 |
-| **安全清理旧代码** | 改版同步删死码，禁仅凭静态文本搜索盲删，按适用项排除公开导出 API/跨仓契约/CLI 接口、动态调用、序列化/配置、迁移与跨版本兼容，存疑保留并注释 |
-| **容错、恢复与重试** | 禁无依据猜测兜底、吞错/无限重试/越界恢复，全链路（含 SDK/客户端/网关内置重试）共享单一总预算（可配置时对无幂等保障副作用关闭或限制，不可控或不透明须披露限制、严控可控预算且不对同类故障叠加自动重放）；资金或高后果不可撤销副作用，发起前若不能排除自动重放且未确认跨节点全链路重复安全，暂停并报告；长期/分阶段明示条件与预算，临时兜底单行标「兼容对象 + 删除条件」；副作用操作（代码与代理均适用）超时/未知禁盲重放（仅查无记录不足以排除在途） |
-| **测试、隔离与止损** | 禁新增表面单测（外部契约与回归风险简单逻辑除外）、禁为过测削弱覆盖/mock 核心/只报重跑变绿及仅凭输出改预期或快照（改测须独立依据并仅更新对应差异、未变行为保等价断言）；禁擅自碰真实数据/正式配置/在用正式实例与未授权环境，默认后台运行（前台按用户要求或项目规则），仅清本任务创建安全临时资源；性能同口径对比（未量化/不可比禁宣称收益）；环境/权限/依赖阻塞不计失败（禁改业务代码绕过，重复阻塞先排除并报告，排不掉暂停该路径），连败 2 轮停盲改（交代试错、禁自动整文件回退），凭新可观测事实或人工新方向复改（自主窗口仅一次），再连败 2 轮（或达用户/项目上限）或涉取舍/扩围/低置信交人工 |
-| **文档与规则治理** | 用户指令与项目规则优先于默认做法，但安全/凭据脱敏/授权与如实验收底线不可破；技术文档现状说明随代码同步（未确认禁改规范迁就代码，不借同步改约束条款）、历史归档、授权内仅清已失效、可安全删除且由本任务产生或已确认归属的临时文档；高频踩坑授权内去重沉淀且防膨胀 |
-| **真实业务验收** | 无相关改动免重复重测；验正向行为、原故障与回归，分证据层级列待用户验收状态与未验局限（未复现或仅模拟标未验与局限，禁扩大宣称真实环境已通过）；交付前过 7 项自检 |
-
----
-
-## 快速安装（推荐）
-
-使用通用的 `skills` CLI，一条命令安装到主流 AI 客户端：
+- **常规启用**：持续开发、重构、代码/PR 审查、清理技术债。
+- **默认跳过**：纯问答、低风险机械排版文案及低风险一次性脚本。
+- **强制例外**：用户显式点名，或涉及鉴权、数据/迁移、安全/凭据、关键配置等高风险场景时照常启用。
+- **只读原则**：只读任务零写入，只报告发现与证据，不改仓库或用户数据。
 
 ```bash
 npx skills add bbong9/project-hygiene
 ```
 
-如需全局安装（供该客户端跨项目发现）：
+全局安装（跨项目发现）改用 `npx skills add bbong9/project-hygiene -g`，同一客户端二选一。
 
-```bash
-npx skills add bbong9/project-hygiene -g
-```
+因自动发现可能漏触发，高风险或关键审查建议显式点名：
+- `使用 project-hygiene 规范开发这个功能`
+- `按 project-hygiene 只读审查当前改动，报告发现、证据与未验项`
 
----
+## 核心约束导航
+
+完整可执行条款以 [`skills/project-hygiene/SKILL.md`](skills/project-hygiene/SKILL.md) 为唯一真源：
+
+1. **§1 改动边界**：管授权写集、写前核查、先搜复用、新依赖与单一样式源。
+2. **§2 安全重试**：管去硬编码、秘密凭据、清旧码、全链路预算、禁重放与脱敏。
+3. **§3 测试止损**：管分层证据、防弱化、环境隔离、临时资源清理与止损排阻。
+4. **§4 文档规则**：管规范冲突、文档分类维护、临时文档清理及规则防膨胀。
+5. **§5 交付自检**：管交付前只读核验范围、样式、凭据、容错、测隔、止损与验收。
 
 ## 手动安装（按客户端目录）
 
-以下为常见客户端目录示例（其余工具按各自官方文档或通用 `.agents/skills/` 规范配置）；将本仓库的 [`skills/project-hygiene`](skills/project-hygiene/) 目录复制或软链到对应客户端的 skills 目录即可（同一客户端选一处目录即可，避免重复发现或版本冲突）：
+将本仓库的 [`skills/project-hygiene`](skills/project-hygiene/) 复制或软链到任一客户端 skills 目录（同一客户端只选一处，避免重复发现或版本冲突）：
 
-| 客户端 / 平台 | 全局目录 | 项目级目录 |
-|---|---|---|
-| **通用标准（Codex CLI / 多客户端）** | `~/.agents/skills/project-hygiene/` | `.agents/skills/project-hygiene/` |
-| **Claude Code** | `~/.claude/skills/project-hygiene/` | `.claude/skills/project-hygiene/` |
-| **Antigravity** | `~/.gemini/config/skills/project-hygiene/` | `.agents/skills/project-hygiene/` |
-| **Gemini CLI** | `~/.gemini/skills/project-hygiene/` | `.gemini/skills/project-hygiene/` |
-| **Cursor** | `~/.cursor/skills/project-hygiene/` | `.cursor/skills/project-hygiene/` |
+- **通用标准（Codex CLI / 多客户端）**
+  - 全局：`~/.agents/skills/project-hygiene/`
+  - 项目：`.agents/skills/project-hygiene/`
+- **Claude Code**
+  - 全局：`~/.claude/skills/project-hygiene/`
+  - 项目：`.claude/skills/project-hygiene/`
+- **Antigravity**
+  - 全局：`~/.gemini/config/skills/project-hygiene/`
+  - 项目：`.agents/skills/project-hygiene/`
+- **Gemini CLI**
+  - 全局：`~/.gemini/skills/project-hygiene/`
+  - 项目：`.gemini/skills/project-hygiene/`
+- **Cursor**
+  - 全局：`~/.cursor/skills/project-hygiene/`
+  - 项目：`.cursor/skills/project-hygiene/`
 
 > **兼容备注**：Codex CLI 主路径遵循官方 [Codex Skills 文档](https://developers.openai.com/codex/skills/) 的 `~/.agents/skills/` 与 `.agents/skills/`，部分环境或旧习惯仍兼容 `~/.codex/skills/`。
 >
-> **不支持 Skill 目录的工具**：可将 [`skills/project-hygiene/SKILL.md`](skills/project-hygiene/SKILL.md) 正文（不含 YAML frontmatter）合并到项目的 `AGENTS.md`、`CLAUDE.md`、`.cursor/rules/` 或 `.cursorrules` 中。注意：并入规则文件后，正文可能随项目指令进入上下文，实际加载方式取决于客户端。
-
----
-
-## 使用方式
-
-安装后，支持自动发现的客户端可按描述按需加载，也可以显式点名触发；持续开发、重构、代码审查及清技术债属常规适用，纯问答、低风险机械排版/文案微调及一次性脚本默认跳过，显式点名或高风险改动（如鉴权/数据/配置）照常适用。因自动发现可能漏触发，高风险或关键审查建议显式点名：
-
-- `使用 project-hygiene 规范开发这个功能`
-- `按 project-hygiene 审查当前改动并输出交付自检与未验项`
+> **不支持 Skill 目录的工具**：可将 [`skills/project-hygiene/SKILL.md`](skills/project-hygiene/SKILL.md) 正文（不含 YAML frontmatter）并入 `AGENTS.md`、`CLAUDE.md`、`.cursor/rules/` 或 `.cursorrules`（加载方式取决于客户端）。
 
 ## License
 
