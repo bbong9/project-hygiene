@@ -1,25 +1,25 @@
 # project-hygiene
 
-面向长期迭代项目的开源 **Agent Skill**，遵循通用 [Agent Skills](https://agentskills.io) 规范，适用于 **Claude Code、Codex、Antigravity、Cursor、Windsurf、Gemini CLI、OpenCode** 等主流 AI 编程工具与模型。
+面向长期迭代项目的开源 **Agent Skill**，遵循通用 [Agent Skills](https://agentskills.io) 规范，保持**模型中立、平台中立、轻量低 Token**，适用于 **Claude Code、Codex、Antigravity、Cursor、Windsurf、Gemini CLI、OpenCode** 等主流 AI 编程工具。
 
-专治 AI 长期开发复杂项目时最常见的 6 类失控问题：
+专治 AI 长期开发复杂项目时最容易失控的工程问题，同时守住兼容、数据与验收底线：
 
-| 痛点 | 规范里的硬动作 |
+| 维度 | 核心可执行约束 |
 |---|---|
-| **样式与组件割裂** | 改动前先查现有 UI/token/组件，同类交互统一控件形态，单一样式源 |
-| **重复造轮子** | 先搜后写，已有即复用、缺能力优先加参数扩展，禁止复制改名另起一套 |
-| **硬编码泛滥** | 尺寸/配色/超时/端口/路径等一律走常量、配置、token 或自适应布局 |
-| **旧代码残留** | 改版即在同一次改动内删除旧实现与注释废码，并全局检索确认零引用 |
-| **Fallback 层层堆叠** | 默认禁止预写 fallback；仅已实证兼容边界允许单层，须注明兼容对象与删除条件 |
-| **文档堆积且过期** | 改结构/规范随手同步文档，与代码冲突的过期文档直接修正或删除 |
-
-另含「测试分层运行、不写表面单测、两轮未修好停手止损、高频踩坑沉淀进规则」及收尾前的 **6 项交付自检清单**。
+| **范围与克制** | 只改本次任务直接涉及的问题，无关技术债仅记录汇报，防过度设计与无关重构 |
+| **复用与样式统一** | 先搜后写、已有优先复用/扩展；同类交互统一控件形态，单一样式 token 来源 |
+| **硬编码精准治理** | 重复业务参数、跨模块样式、地址/路径/端口、超时/阈值入配置；局部清晰字面量不过度抽象 |
+| **安全清理旧代码** | 改版同步删死码，但禁仅凭文本搜索盲删，须排除动态调用、迁移与跨版本兼容 |
+| **Fallback 红线** | 禁对同一故障堆叠多层兜底、禁静默吞错与无限重试；不同故障独立恢复须明示触发与退出条件 |
+| **测试防弱化与隔离** | 分层跑测、禁写表面单测、禁借清理测试削弱有效覆盖（有依据可更新/替换）；不碰正式数据与未授权环境，性能敏感改动做前后对比 |
+| **文档与规则治理** | 需求/安全规范优先于代码（冲突报缺陷）；技术文档随改随更、历史记录归档、失效临时方案才清理；高频踩坑去重沉淀且防规则膨胀 |
+| **真实业务验收** | 交付前过 7 项自检，明确区分编译、单测、模拟环境与真实业务验收，并列清未验项 |
 
 ---
 
 ## 快速安装（推荐）
 
-使用通用的 `skills` CLI，一条命令安装到任意主流 AI 客户端（Claude Code / Codex / Cursor / Antigravity / Windsurf / Gemini CLI / OpenCode 等）：
+使用通用的 `skills` CLI，一条命令安装到主流 AI 客户端：
 
 ```bash
 npx skills add bbong9/project-hygiene
@@ -35,7 +35,7 @@ npx skills add bbong9/project-hygiene -g
 
 ## 手动安装（按客户端目录）
 
-只需将本仓库的 [`skills/project-hygiene`](skills/project-hygiene/SKILL.md) 目录复制或软链到对应客户端的 skills 目录即可：
+将本仓库的 [`skills/project-hygiene`](skills/project-hygiene/SKILL.md) 目录复制或软链到对应客户端的 skills 目录即可：
 
 | 客户端 / 平台 | 全局目录 | 项目级目录 |
 |---|---|---|
@@ -46,16 +46,16 @@ npx skills add bbong9/project-hygiene -g
 | **Gemini CLI** | `~/.gemini/skills/project-hygiene/` | `.gemini/skills/project-hygiene/` |
 | **Cursor** | `~/.cursor/skills/project-hygiene/` | `.cursor/skills/project-hygiene/` |
 
-> **不支持 Skill 目录的工具**（如网页对话或只读规则文件的编辑器）：直接将 [`skills/project-hygiene/SKILL.md`](skills/project-hygiene/SKILL.md) 正文合并到项目的 `AGENTS.md`、`CLAUDE.md` 或 `.cursorrules` 中即可使用。
+> **不支持 Skill 目录的工具**：直接将 [`skills/project-hygiene/SKILL.md`](skills/project-hygiene/SKILL.md) 正文合并到项目的 `AGENTS.md`、`CLAUDE.md` 或 `.cursorrules` 中即可使用。
 
 ---
 
 ## 使用方式
 
-安装后，在持续开发、重构 UI/逻辑、代码审查或清理技术债时，Agent 会根据场景自动加载；也可以在对话中直接点名触发：
+安装后，在持续开发、重构 UI/逻辑、代码审查或清理技术债时，Agent 会自动按需加载；也可以直接点名触发：
 
 - `使用 project-hygiene 规范开发这个功能`
-- `按 project-hygiene 检查当前改动，清理残留旧代码、多余 fallback 和过期文档`
+- `按 project-hygiene 检查当前改动并输出交付自检与未验项`
 
 ## License
 
