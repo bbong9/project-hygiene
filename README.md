@@ -49,7 +49,14 @@ npx skills add bbong9/project-hygiene
 
 > **兼容备注**：Codex CLI 主路径遵循官方 [Codex Skills 文档](https://developers.openai.com/codex/skills/) 的 `~/.agents/skills/` 与 `.agents/skills/`，部分环境或旧习惯仍兼容 `~/.codex/skills/`。
 >
-> **不支持 Skill 目录的工具**：可将 [`skills/project-hygiene/SKILL.md`](skills/project-hygiene/SKILL.md) 正文（不含 YAML frontmatter）并入 `AGENTS.md`、`CLAUDE.md`、`.cursor/rules/` 或 `.cursorrules`（加载方式取决于客户端）。
+> **不支持 Skill 目录的工具**：因适用条件位于 YAML frontmatter，去 YAML 导入时须一并保留。复制 [`skills/project-hygiene/SKILL.md`](skills/project-hygiene/SKILL.md) 正文（`# Project Hygiene` 起）并入 `AGENTS.md`、`CLAUDE.md`、`.cursor/rules/` 或 `.cursorrules` 时，须在正文前补上以下适用条件声明（与原生 Skill 的 YAML `description` 一致，加载方式取决于客户端）：
+>
+> ```markdown
+> **Project Hygiene 适用条件**
+> - **适用范围**：长期迭代项目的持续开发、重构、代码/PR 审查、清理技术债。
+> - **默认跳过**：纯问答、低风险机械排版文案及低风险一次性脚本。
+> - **强制例外**：显式点名，或涉及鉴权、凭据、数据及迁移、关键配置等高风险场景时照常启用。
+> ```
 
 ## License
 
